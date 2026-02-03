@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum RoomStatus {
+  NORMAL
+  MAINTENANCE
+  DISABLED
+}
+
+enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ReportStatus {
+  PENDING
+  FIXED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String
+  name          String?
+  role          Role      @default(USER)
+  departmentId  String?
+  department    Department? @relation(fields: [departmentId], references: [id])
+  bookings      Booking[]
+  reports       Report[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  users     User[]
+  rooms     Room[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Room {
+  id            String      @id @default(cuid())
+  name          String
+  capacity      Int
+  floor         Int
+  equipment     String[]
+  status        RoomStatus  @default(NORMAL)
+  departmentId  String?     // For department-exclusive rooms
+  department    Department? @relation(fields: [departmentId], references: [id])
+  bookings      Booking[]
+  reports       Report[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Booking {
+  id          String        @id @default(cuid())
+  roomId      String
+  room        Room          @relation(fields: [roomId], references: [id])
+  userId      String
+  user        User          @relation(fields: [userId], references: [id])
+  startTime   DateTime
+  endTime     DateTime
+  reason      String?
+  headcount   Int
+  status      BookingStatus @default(PENDING)
+  signTime    DateTime?
+  rejectReason String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([roomId])
+  @@index([userId])
+}
+
+model Report {
+  id          String       @id @default(cuid())
+  roomId      String
+  room        Room         @relation(fields: [roomId], references: [id])
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  description String
+  status      ReportStatus @default(PENDING)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([roomId])
+}
